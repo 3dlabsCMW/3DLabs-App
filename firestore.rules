@@ -1,0 +1,52 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function userDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function isAdmin() {
+      return isSignedIn() && userDoc().data.role == 'admin' && userDoc().data.active == true;
+    }
+
+    function isActiveTeam() {
+      return isSignedIn() && userDoc().data.active == true;
+    }
+
+    match /users/{userId} {
+      allow read: if isActiveTeam();
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /announcements/{docId} {
+      allow read: if isActiveTeam();
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /tasks/{docId} {
+      allow read: if isActiveTeam();
+      allow create: if isAdmin();
+      allow update: if isActiveTeam();
+      allow delete: if isAdmin();
+    }
+
+    match /scheduleItems/{docId} {
+      allow read: if isActiveTeam();
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /jobs/{docId} {
+      allow read, create, update: if isActiveTeam();
+      allow delete: if isAdmin();
+    }
+
+    match /contacts/{docId} {
+      allow read, create, update: if isActiveTeam();
+      allow delete: if isAdmin();
+    }
+  }
+}
